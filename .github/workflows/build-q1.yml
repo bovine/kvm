@@ -56,6 +56,9 @@ jobs:
           gh release download "$tag" -R jetkvm/rv1106-system -p buildkit.tar.zst
           sudo mkdir -p "$BUILDKIT_PATH"
           sudo tar --use-compress-program="unzstd --long=31" -xf buildkit.tar.zst -C "$BUILDKIT_PATH"
+          # the archive may carry restrictive modes; make the kit readable/usable by the runner user
+          sudo chown -R "$(id -u):$(id -g)" "$BUILDKIT_PATH"
+          chmod -R u+rwX "$BUILDKIT_PATH"
           ls "$BUILDKIT_PATH"
           ls "$BUILDKIT_PATH"/media/out/include | head
           ls "$BUILDKIT_PATH"/bin 2>/dev/null | head || true
