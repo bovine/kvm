@@ -394,16 +394,25 @@ struct buffer
     MB_BLK mb_blk;
 };
 
-const int input_buffer_count = 3;
+// Q1: only ~24 MB of DMA heap (rk_dma_heap_cma=24M) is shared by these capture
+// buffers and the encoder, so keep the pool small. JKNATIVE_INBUFS=2 or 3 overrides.
+int input_buffer_count = 3;
 
 // The size of one capture buffer in the pool. A frame that needs more is not
 // captured: a request to the pool for a larger block does not return.
-const uint32_t input_buffer_size = 1920 * 1080 * 3;
+// A 1920x1080 YUYV frame is 2 bytes per pixel (4147200 bytes); upstream reserved 3.
+const uint32_t input_buffer_size = 1920 * 1080 * 2;
 
 static int32_t buf_init()
 {
     MB_POOL_CONFIG_S stMbPoolCfg;
     memset(&stMbPoolCfg, 0, sizeof(MB_POOL_CONFIG_S));
+    {
+        const char *e = getenv("JKNATIVE_INBUFS");
+        if (e != NULL && (atoi(e) == 2 || atoi(e) == 3))
+            input_buffer_count = atoi(e);
+    }
+    log_info("capture pool: %d blocks of %u bytes", input_buffer_count, input_buffer_size);
     stMbPoolCfg.u64MBSize = input_buffer_size;
     stMbPoolCfg.u32MBCnt = input_buffer_count;
     stMbPoolCfg.enAllocType = MB_ALLOC_TYPE_DMA;
