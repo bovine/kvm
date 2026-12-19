@@ -90,7 +90,7 @@ jobs:
           SR="$BUILDKIT_PATH/arm-rockchip830-linux-uclibcgnueabihf/sysroot/usr/lib"
           mkdir -p dist/kitlibs
           cp -a "$SR"/librockit.so* "$SR"/librockchip_mpp.so* "$SR"/librga.so* dist/kitlibs/ || true
-          cd dist && sha256sum * > SHA256SUMS
+          cd dist && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
