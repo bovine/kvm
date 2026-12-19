@@ -93,6 +93,9 @@ int main(int argc, char *argv[]) {
     
     // Start video streaming - frames will be sent via video_send_frame
     // which calls the video handler we set up
+    if (getenv("JKNATIVE_CODEC") != NULL) {
+        jetkvm_video_set_codec_type(atoi(getenv("JKNATIVE_CODEC")));  // 0 = H.264, 1 = H.265
+    }
     jetkvm_video_start();
     fprintf(stderr, "Video streaming started.\n");
 

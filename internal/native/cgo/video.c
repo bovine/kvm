@@ -21,6 +21,7 @@
 #include <arpa/inet.h>
 #include <rk_mpi_mmz.h>
 #include <pthread.h>
+#include <stdlib.h>
 #include <assert.h>
 #include <sys/un.h>
 #include <sys/socket.h>
@@ -230,6 +231,37 @@ static void populate_venc_attr(VENC_CHN_ATTR_S *stAttr, RK_U32 bitrate, RK_U32 m
     stAttr->stVencAttr.u32StreamBufCnt = 3;
     stAttr->stVencAttr.u32BufSize = width * height * 3 / 2;
     stAttr->stVencAttr.enMirror = MIRROR_NONE;
+
+    /* Bring-up knobs (AweSun Q1): environment overrides for diagnosing VENC channel creation.
+     * Unset = upstream behaviour. */
+    const char *e;
+    if ((e = getenv("JKNATIVE_VENC_FMT")) != NULL) {
+        if (!strcmp(e, "nv12")) stAttr->stVencAttr.enPixelFormat = RK_FMT_YUV420SP;
+        else if (!strcmp(e, "nv16")) stAttr->stVencAttr.enPixelFormat = RK_FMT_YUV422SP;
+        else if (!strcmp(e, "uyvy")) stAttr->stVencAttr.enPixelFormat = RK_FMT_YUV422_UYVY;
+        else if (!strcmp(e, "yuyv")) stAttr->stVencAttr.enPixelFormat = RK_FMT_YUV422_YUYV;
+        log_warn("override VENC pixel format: %s", e);
+    }
+    if ((e = getenv("JKNATIVE_H264_PROFILE")) != NULL && codec_type != 1) {
+        if (!strcmp(e, "base")) stAttr->stVencAttr.u32Profile = H264E_PROFILE_BASELINE;
+        else if (!strcmp(e, "main")) stAttr->stVencAttr.u32Profile = H264E_PROFILE_MAIN;
+        else if (!strcmp(e, "high")) stAttr->stVencAttr.u32Profile = H264E_PROFILE_HIGH;
+        log_warn("override H.264 profile: %s", e);
+    }
+    if ((e = getenv("JKNATIVE_STREAM_BUFCNT")) != NULL) {
+        stAttr->stVencAttr.u32StreamBufCnt = (RK_U32)atoi(e);
+        log_warn("override stream buf count: %s", e);
+    }
+    if ((e = getenv("JKNATIVE_BUFSIZE")) != NULL) {
+        stAttr->stVencAttr.u32BufSize = (RK_U32)atoi(e);
+        log_warn("override venc buf size: %s", e);
+    }
+    log_info("VENC attr: type=%d fmt=%d %ux%u vir=%ux%u profile=%u bufsize=%u bufcnt=%u rc=%d",
+             (int)stAttr->stVencAttr.enType, (int)stAttr->stVencAttr.enPixelFormat,
+             stAttr->stVencAttr.u32PicWidth, stAttr->stVencAttr.u32PicHeight,
+             stAttr->stVencAttr.u32VirWidth, stAttr->stVencAttr.u32VirHeight,
+             stAttr->stVencAttr.u32Profile, stAttr->stVencAttr.u32BufSize,
+             stAttr->stVencAttr.u32StreamBufCnt, (int)stAttr->stRcAttr.enRcMode);
 }
 
 static void venc_configure_limited_range_vui(RK_U32 height)

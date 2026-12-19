@@ -71,6 +71,14 @@ jobs:
       - name: Build backend with headless native layer
         run: make build_release
 
+      - name: Show Rockchip library versions in the kit
+        run: |
+          SR="$BUILDKIT_PATH/arm-rockchip830-linux-uclibcgnueabihf/sysroot/usr/lib"
+          for f in librockit.so librockchip_mpp.so.0 librockchip_mpp.so.1 librga.so; do
+            echo "== $f"; ls -l "$SR/$f" || true
+            strings -a "$SR/$f" 2>/dev/null | grep -iE "rockit version|rockit building|mpp version|mpp.*git-|rga.*version|git-[0-9a-f]{7,}" | head -6 || true
+          done
+
       - name: Package
         run: |
           set -eux
@@ -78,6 +86,10 @@ jobs:
           cp bin/jetkvm_app dist/
           file dist/jetkvm_app
           find internal/native/cgo -name 'jknative-bin' -exec cp {} dist/ \; || true
+          # kit's own Rockchip userspace libs, for A/B testing against the device's libs
+          SR="$BUILDKIT_PATH/arm-rockchip830-linux-uclibcgnueabihf/sysroot/usr/lib"
+          mkdir -p dist/kitlibs
+          cp -a "$SR"/librockit.so* "$SR"/librockchip_mpp.so* "$SR"/librga.so* dist/kitlibs/ || true
           cd dist && sha256sum * > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
