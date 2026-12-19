@@ -71,6 +71,9 @@ func GetBuiltAppVersion() string {
 	return builtAppVersion
 }
 
+// fallbackSystemVersion is reported when the base OS has no /version file.
+const fallbackSystemVersion = "0.0.0-q1"
+
 // GetLocalVersion returns the local version of the system and app
 func GetLocalVersion() (systemVersion *semver.Version, appVersion *semver.Version, err error) {
 	appVersion, err = semver.NewVersion(builtAppVersion)
@@ -80,7 +83,11 @@ func GetLocalVersion() (systemVersion *semver.Version, appVersion *semver.Versio
 
 	systemVersionBytes, err := os.ReadFile("/version")
 	if err != nil {
-		return nil, appVersion, fmt.Errorf("error reading system version: %w", err)
+		// Non-JetKVM base OS (e.g. the AweSun Q1's OrayOS) has no /version file.
+		// Fall back to a fixed placeholder instead of returning nil, because callers
+		// (native UI setup, OTA state) dereference the result.
+		fallback := semver.MustParse(fallbackSystemVersion)
+		return fallback, appVersion, fmt.Errorf("error reading system version (using %s): %w", fallbackSystemVersion, err)
 	}
 
 	systemVersion, err = semver.NewVersion(strings.TrimSpace(string(systemVersionBytes)))
