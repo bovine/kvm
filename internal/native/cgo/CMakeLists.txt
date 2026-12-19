@@ -81,6 +81,9 @@ if(NO_UI)
     add_library(lvgl_placeholder STATIC ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_stub.c)
     set_target_properties(lvgl_placeholder PROPERTIES OUTPUT_NAME lvgl)
     install(TARGETS lvgl_placeholder DESTINATION lib)
+    # build_cgo.sh copies <install>/include; with LVGL that dir comes from LVGL's install
+    # rules, so provide it ourselves (the Go side only needs ctrl.h).
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/ctrl.h DESTINATION include)
 else()
     target_link_libraries(jknative PRIVATE lvgl::lvgl)
 endif()
