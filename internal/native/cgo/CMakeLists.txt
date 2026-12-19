@@ -12,6 +12,9 @@ set(RK_MEDIA_OUTPUT "${RK_SDK_BASE}/media/out")
 set(RK_MEDIA_INCLUDE_PATH "${RK_MEDIA_OUTPUT}/include")
 set(RK_APP_MEDIA_LIBS_PATH "${RK_MEDIA_OUTPUT}/lib")
 
+# Headless build (no LCD/touch, e.g. AweSun Q1): cmake -DNO_UI=ON
+option(NO_UI "Build without the LVGL screen/touch UI" OFF)
+
 set(LV_USE_KCONFIG ON CACHE BOOL "" FORCE)
 set(LV_BUILD_DEFCONFIG_PATH ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_defconfig CACHE PATH "" FORCE)
 
@@ -28,6 +31,7 @@ set(LV_BUILD_DEFCONFIG_PATH ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_defconfig CACHE PAT
 # )
 
 
+if(NOT NO_UI)
 # Fetch LVGL from GitHub
 FetchContent_Declare(
     lvgl
@@ -38,12 +42,19 @@ FetchContent_Declare(
     PATCH_COMMAND patch -p1 -f < ${CMAKE_CURRENT_SOURCE_DIR}/lvgl-minify.patch && cat ${CMAKE_CURRENT_SOURCE_DIR}/lvgl-minify.del | xargs rm -v
     )
 FetchContent_MakeAvailable(lvgl)
+endif()
 
 # Get source files, excluding CMake generated files
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS "*.c" "ui/*.c")
 list(FILTER sources EXCLUDE REGEX "CMakeFiles.*CompilerId.*\\.c$")
 # Exclude main.c from library sources (it's used for the binary target)
 list(FILTER sources EXCLUDE REGEX "main\\.c$")
+if(NO_UI)
+    list(FILTER sources EXCLUDE REGEX "(screen|ui/.*|lvgl_stub)\\.c$")
+    list(FILTER sources EXCLUDE REGEX "/ui/")
+else()
+    list(FILTER sources EXCLUDE REGEX "(ui_stub|lvgl_stub)\\.c$")
+endif()
 
 add_library(jknative STATIC ${sources} ${CMAKE_CURRENT_SOURCE_DIR}/ctrl.h)
 
@@ -60,8 +71,17 @@ target_include_directories(jknative PRIVATE
 target_link_directories(jknative PRIVATE ${RK_APP_MEDIA_LIBS_PATH})
 # target_link_directories(jknative PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/deps/libgpiod/lib)
 
+if(NO_UI)
+    target_compile_definitions(jknative PRIVATE NO_UI=1)
+    # empty liblvgl.a so cgo's "-llvgl" still resolves
+    add_library(lvgl_placeholder STATIC ${CMAKE_CURRENT_SOURCE_DIR}/lvgl_stub.c)
+    set_target_properties(lvgl_placeholder PROPERTIES OUTPUT_NAME lvgl)
+    install(TARGETS lvgl_placeholder DESTINATION lib)
+else()
+    target_link_libraries(jknative PRIVATE lvgl::lvgl)
+endif()
+
 target_link_libraries(jknative PRIVATE
-    lvgl::lvgl 
     pthread
     rockit
     rockchip_mpp

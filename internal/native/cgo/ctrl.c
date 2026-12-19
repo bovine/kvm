@@ -6,13 +6,18 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <fcntl.h>
 #include "video.h"
+#ifndef NO_UI
 #include "screen.h"
+#endif
 #include "edid.h"
 #include "ctrl.h"
+#ifndef NO_UI
 #include <lvgl.h>
 #include "ui_index.h"
+#endif
 #include "log.h"
 #include "log_handler.h"
 
@@ -30,6 +35,7 @@ void jetkvm_set_video_handler(jetkvm_video_handler_t *handler) {
     video_handler = handler;
 }
 
+#ifndef NO_UI
 static jetkvm_indev_handler_t *jetkvm_indev_handler = NULL;
 
 static void jetkvm_indev_wrapper(lv_event_code_t code) {
@@ -43,6 +49,8 @@ void jetkvm_set_indev_handler(jetkvm_indev_handler_t *handler) {
     lvgl_set_indev_handler(jetkvm_indev_wrapper);
 }
 
+#endif /* NO_UI */
+
 void jetkvm_set_rpc_handler(jetkvm_rpc_handler_t *handler) {
     rpc_handler = handler;
 }
@@ -53,9 +61,12 @@ void jetkvm_call_rpc_handler(const char *method, const char *params) {
     }
 }
 
+#ifndef NO_UI
 const char *jetkvm_ui_event_code_to_name(int code) {
     return lv_event_code_get_name((lv_event_code_t)code);
 }
+
+#endif /* NO_UI */
 
 void video_report_format(bool ready, const char *error, u_int16_t width, u_int16_t height, double frame_per_second)
 {
@@ -149,6 +160,7 @@ const char *bytes_to_hex(const uint8_t *bytes, size_t len)
     return hex_str;
 }
 
+#ifndef NO_UI
 lv_obj_flag_t str_to_lv_obj_flag(const char *flag)
 {
     if (strcmp(flag, "LV_OBJ_FLAG_HIDDEN") == 0)
@@ -217,10 +229,13 @@ void jetkvm_ui_tick() {
     lvgl_tick();
 }
 
+#endif /* NO_UI */
+
 void jetkvm_set_video_state_handler(jetkvm_video_state_handler_t *handler) {
     video_state_handler = handler;
 }
 
+#ifndef NO_UI
 void jetkvm_ui_set_rotation(u_int16_t rotation)
 {
     lvgl_set_rotation(NULL, rotation);
@@ -366,6 +381,8 @@ void jetkvm_ui_set_opacity(const char *obj_name, u_int8_t opacity) {
 const char *jetkvm_ui_get_lvgl_version() {
     return lv_version_info();
 }
+
+#endif /* NO_UI */
 
 void jetkvm_video_start() {
     video_start_streaming();
