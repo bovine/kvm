@@ -817,6 +817,7 @@ export type Capability =
   | "local_loopback" // web UI can be limited to the loopback interface
   | "log_level" // default log level can be changed
   | "tailscale" // Tailscale client
+  | "updates_disabled" // software updates are turned off in the device config; hide every update control
   | "os_services" // USB link to the OS Services sender on the remote host (clipboard, file drop, shell)
   | "storage_download"; // device downloads an image from a URL into its storage
 

@@ -177,6 +177,7 @@ export default function KvmIdRoute() {
   const [displayHostname, setDisplayHostname] = useState<string | null>(null);
 
   const { otaState, setOtaState } = useUpdateStore();
+  const updatesDisabled = useCapability("updates_disabled");
   const setStorageDownload = useStorageDownloadStore(state => state.setDownload);
 
   // Everything that must be part of the initial offer is attached here; the
@@ -805,7 +806,7 @@ export default function KvmIdRoute() {
         </AnimatePresence>
       )}
       {!outlet && osServices && <GuestFileTransferStatusCard />}
-      {!outlet && osServices && <GuestUpdateStatusCard />}
+      {!outlet && osServices && !updatesDisabled && <GuestUpdateStatusCard />}
       <div className="relative h-full">
         <FocusTrap
           paused={

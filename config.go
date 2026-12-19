@@ -96,19 +96,22 @@ func (m *KeyboardMacro) Validate(stored []KeyboardMacroStep) error {
 }
 
 type Config struct {
-	CloudURL             string               `json:"cloud_url"`
-	UpdateAPIURL         string               `json:"update_api_url"`
-	CloudAppURL          string               `json:"cloud_app_url"`
-	CloudToken           string               `json:"cloud_token"`
-	TailscaleEnabled     bool                 `json:"tailscale_enabled,omitempty"`
-	TailscaleControlURL  string               `json:"tailscale_control_url,omitempty"`
-	TailscaleExitNode    bool                 `json:"tailscale_exit_node,omitempty"`
-	NetbirdEnabled       bool                 `json:"netbird_enabled,omitempty"`
-	NetbirdManagementURL string               `json:"netbird_management_url,omitempty"`
-	GoogleIdentity       string               `json:"google_identity"`
-	JigglerEnabled       bool                 `json:"jiggler_enabled"`
-	JigglerConfig        *JigglerConfig       `json:"jiggler_config"`
-	AutoUpdateEnabled    bool                 `json:"auto_update_enabled"`
+	CloudURL             string         `json:"cloud_url"`
+	UpdateAPIURL         string         `json:"update_api_url"`
+	CloudAppURL          string         `json:"cloud_app_url"`
+	CloudToken           string         `json:"cloud_token"`
+	TailscaleEnabled     bool           `json:"tailscale_enabled,omitempty"`
+	TailscaleControlURL  string         `json:"tailscale_control_url,omitempty"`
+	TailscaleExitNode    bool           `json:"tailscale_exit_node,omitempty"`
+	NetbirdEnabled       bool           `json:"netbird_enabled,omitempty"`
+	NetbirdManagementURL string         `json:"netbird_management_url,omitempty"`
+	GoogleIdentity       string         `json:"google_identity"`
+	JigglerEnabled       bool           `json:"jiggler_enabled"`
+	JigglerConfig        *JigglerConfig `json:"jiggler_config"`
+	AutoUpdateEnabled    bool           `json:"auto_update_enabled"`
+	// UpdatesDisabled turns off every software-update path (automatic checks,
+	// the manual update button, OS Services updates) and hides the controls.
+	UpdatesDisabled      bool                 `json:"updates_disabled"`
 	IncludePreRelease    bool                 `json:"include_pre_release"`
 	HashedPassword       string               `json:"hashed_password"`
 	LocalAuthToken       string               `json:"local_auth_token"`
@@ -213,6 +216,7 @@ func getDefaultConfig() Config {
 		CloudAppURL:  "https://app.jetkvm.com",
 		// Self-updating would replace this build with an official JetKVM one.
 		AutoUpdateEnabled:    false,
+		UpdatesDisabled:      true,
 		ActiveExtension:      "",
 		KeyboardMacros:       []KeyboardMacro{},
 		DisplayRotation:      "270",

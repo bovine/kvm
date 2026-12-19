@@ -174,7 +174,7 @@ func osUpdateSender(st osservices.State) release.Sender {
 func osUpdateSettings() (automatic, includeDev bool) {
 	configLock.Lock()
 	defer configLock.Unlock()
-	if config == nil {
+	if config == nil || config.UpdatesDisabled {
 		return false, false
 	}
 	return config.AutoUpdateEnabled, config.IncludePreRelease
@@ -357,6 +357,9 @@ func (r *osServicesUpdates) retryLocked() {
 
 // startLocked starts an update to the newest release, or says why not.
 func (r *osServicesUpdates) startLocked(automatic bool) string {
+	if updatesDisabled() {
+		return osUpdateUnavailable
+	}
 	newest := r.newestLocked()
 	pkg := release.Target(newest, r.sender)
 	switch {
@@ -536,6 +539,9 @@ func (r *osServicesUpdates) fetchIndex(ctx context.Context, client *http.Client,
 
 // refresh fetches the indexes unless the copies are younger than maxAge.
 func (r *osServicesUpdates) refresh(ctx context.Context, maxAge time.Duration) {
+	if updatesDisabled() {
+		return
+	}
 	r.mu.Lock()
 	includeDev := r.includeDev
 	fresh := !r.fetchedAt.IsZero() && time.Since(r.fetchedAt) < maxAge && (r.devFetched || !includeDev)

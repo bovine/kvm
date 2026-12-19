@@ -32,7 +32,8 @@ export default function SettingsDeveloperRoute() {
     useDeviceStore(state => state.capabilities !== null) && deviceAppVersion !== null;
   const systemVersion = useDeviceStore(state => state.systemVersion);
   const sshAccess = shell && settings.developerMode && isOnDevice;
-  const versionInstall = shell ? settings.developerMode : reported;
+  const updatesDisabled = useCapability("updates_disabled");
+  const versionInstall = !updatesDisabled && (shell ? settings.developerMode : reported);
 
   useEffect(() => {
     if (!shell) return;
