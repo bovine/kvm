@@ -13,6 +13,10 @@ set(RK_MEDIA_INCLUDE_PATH "${RK_MEDIA_OUTPUT}/include")
 set(RK_APP_MEDIA_LIBS_PATH "${RK_MEDIA_OUTPUT}/lib")
 
 # Headless build (no LCD/touch, e.g. AweSun Q1): cmake -DNO_UI=ON
+# Can also be enabled with the environment variable JETKVM_NO_UI=1 (used by CI).
+if(DEFINED ENV{JETKVM_NO_UI} AND NOT "$ENV{JETKVM_NO_UI}" STREQUAL "0")
+    set(NO_UI ON CACHE BOOL "Build without the LVGL screen/touch UI" FORCE)
+endif()
 option(NO_UI "Build without the LVGL screen/touch UI" OFF)
 
 set(LV_USE_KCONFIG ON CACHE BOOL "" FORCE)

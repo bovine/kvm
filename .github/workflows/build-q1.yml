@@ -1,0 +1,56 @@
+name: Build AweSun Q1 firmware (headless)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [q1, main, dev]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      # Frontend does not need the ARM toolchain; build it on the runner.
+      - name: Build frontend
+        run: make frontend
+
+      # Same image the upstream Makefile falls back to when BUILDKIT_PATH is absent.
+      # The image ships the Rockchip uClibc toolchain, headers and Rockit libs.
+      - name: Build backend + headless native layer in buildkit image
+        run: |
+          docker pull ghcr.io/jetkvm/buildkit:latest
+          docker run --rm \
+            -e JETKVM_NO_UI=1 \
+            -v "$PWD":/work -w /work \
+            ghcr.io/jetkvm/buildkit:latest \
+            bash -euxc 'git config --global --add safe.directory /work
+                        rm -rf internal/native/cgo/lib internal/native/cgo/include
+                        make build_release'
+
+      - name: Package
+        run: |
+          set -eux
+          mkdir -p dist
+          cp bin/jetkvm_app dist/
+          file dist/jetkvm_app
+          # also keep the standalone capture test binary, if the native build produced it
+          find internal/native/cgo -name 'jknative-bin' -exec cp {} dist/ \; || true
+          cd dist && sha256sum * > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: q1-jetkvm-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
