@@ -86,8 +86,9 @@ func GetLocalVersion() (systemVersion *semver.Version, appVersion *semver.Versio
 		// Non-JetKVM base OS (e.g. the AweSun Q1's OrayOS) has no /version file.
 		// Fall back to a fixed placeholder instead of returning nil, because callers
 		// (native UI setup, OTA state) dereference the result.
+		// Not an error: callers (update status, RPC "localVersion") treat err as fatal.
 		fallback := semver.MustParse(fallbackSystemVersion)
-		return fallback, appVersion, fmt.Errorf("error reading system version (using %s): %w", fallbackSystemVersion, err)
+		return fallback, appVersion, nil
 	}
 
 	systemVersion, err = semver.NewVersion(strings.TrimSpace(string(systemVersionBytes)))
