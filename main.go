@@ -149,6 +149,11 @@ func Main() {
 		// and to ensure the system is stable before checking for updates
 		time.Sleep(15 * time.Minute)
 
+		if updatesDisabled() {
+			logger.Info().Msg("software updates are disabled by config (updates_disabled)")
+			return
+		}
+
 		for {
 			logger.Info().Bool("auto_update_enabled", config.AutoUpdateEnabled).Msg("auto-update check")
 			if !config.AutoUpdateEnabled {

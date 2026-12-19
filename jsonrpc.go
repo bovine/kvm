@@ -247,10 +247,16 @@ func rpcSetVideoCodecPreference(codec string) error {
 }
 
 func rpcGetAutoUpdateState() (bool, error) {
+	if updatesDisabled() {
+		return false, nil
+	}
 	return config.AutoUpdateEnabled, nil
 }
 
 func rpcSetAutoUpdateState(enabled bool) (bool, error) {
+	if updatesDisabled() {
+		return false, errUpdatesDisabled
+	}
 	config.AutoUpdateEnabled = enabled
 	if err := SaveConfig(); err != nil {
 		return config.AutoUpdateEnabled, fmt.Errorf("failed to save config: %w", err)
@@ -454,6 +460,10 @@ func rpcGetDeviceCapabilities() ([]string, error) {
 	}
 	if osServices != nil {
 		capabilities = append(capabilities, "os_services")
+	}
+	if updatesDisabled() {
+		// The UI hides every update control when it sees this.
+		capabilities = append(capabilities, "updates_disabled")
 	}
 	return capabilities, nil
 }

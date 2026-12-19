@@ -47,6 +47,7 @@ export default function SettingsGeneralRoute({
   const [devChannelPending, setDevChannelPending] = useState(false);
   // Auto-update also updates OS Services on the connected computer.
   const osServices = useCapability("os_services");
+  const updatesDisabled = useCapability("updates_disabled");
   const removableStorage = useCapability("removable_storage");
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
   useEffect(() => {
@@ -109,39 +110,41 @@ export default function SettingsGeneralRoute({
         description={m.general_page_description()}
       />
 
-      <SettingsSection>
-        <DeviceUpdate
-          checkOnOpen={checkForUpdates}
-          preRelease={devChannel}
-          channelPending={devChannelPending}
-        />
-        <SettingsItem
-          title={m.general_auto_update_title()}
-          description={
-            osServices
-              ? m.general_auto_update_description_os_services()
-              : m.general_auto_update_description()
-          }
-        >
-          <Switch
-            checked={autoUpdate}
-            onChange={e => {
-              handleAutoUpdateChange(e.target.checked);
-            }}
+      {!updatesDisabled && (
+        <SettingsSection>
+          <DeviceUpdate
+            checkOnOpen={checkForUpdates}
+            preRelease={devChannel}
+            channelPending={devChannelPending}
           />
-        </SettingsItem>
-        <SettingsItem
-          title={m.advanced_dev_channel_title()}
-          description={m.advanced_dev_channel_description()}
-        >
-          <Switch
-            checked={devChannel}
-            onChange={e => {
-              handleDevChannelChange(e.target.checked);
-            }}
-          />
-        </SettingsItem>
-      </SettingsSection>
+          <SettingsItem
+            title={m.general_auto_update_title()}
+            description={
+              osServices
+                ? m.general_auto_update_description_os_services()
+                : m.general_auto_update_description()
+            }
+          >
+            <Switch
+              checked={autoUpdate}
+              onChange={e => {
+                handleAutoUpdateChange(e.target.checked);
+              }}
+            />
+          </SettingsItem>
+          <SettingsItem
+            title={m.advanced_dev_channel_title()}
+            description={m.advanced_dev_channel_description()}
+          >
+            <Switch
+              checked={devChannel}
+              onChange={e => {
+                handleDevChannelChange(e.target.checked);
+              }}
+            />
+          </SettingsItem>
+        </SettingsSection>
+      )}
 
       <SettingsSection>
         <SettingsItem

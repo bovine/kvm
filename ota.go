@@ -2,6 +2,7 @@ package kvm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -98,7 +99,21 @@ func GetLocalVersion() (systemVersion *semver.Version, appVersion *semver.Versio
 	return systemVersion, appVersion, nil
 }
 
+// errUpdatesDisabled is returned by every update entry point when the
+// "updates_disabled" config option is set.
+var errUpdatesDisabled = errors.New("software updates are disabled on this device")
+
+// updatesDisabled reports whether the "updates_disabled" config option is set.
+func updatesDisabled() bool {
+	configLock.Lock()
+	defer configLock.Unlock()
+	return config != nil && config.UpdatesDisabled
+}
+
 func getUpdateStatus(includePreRelease bool, manual bool) (*ota.UpdateStatus, error) {
+	if updatesDisabled() {
+		return nil, errUpdatesDisabled
+	}
 	updateStatus, err := otaState.GetUpdateStatus(context.Background(), ota.UpdateParams{
 		DeviceID:          GetDeviceID(),
 		SKU:               GetDeviceSKU(),
@@ -131,6 +146,9 @@ func rpcGetDevChannelState() (bool, error) {
 }
 
 func rpcSetDevChannelState(enabled bool) error {
+	if updatesDisabled() {
+		return errUpdatesDisabled
+	}
 	previous := config.IncludePreRelease
 	config.IncludePreRelease = enabled
 	if err := SaveConfig(); err != nil {
@@ -161,6 +179,9 @@ type updateParams struct {
 }
 
 func tryAutoUpdate() error {
+	if updatesDisabled() {
+		return errUpdatesDisabled
+	}
 	return otaState.TryUpdate(context.Background(), ota.UpdateParams{
 		DeviceID:          GetDeviceID(),
 		SKU:               GetDeviceSKU(),
@@ -176,6 +197,9 @@ func rpcTryUpdate() error {
 
 // rpcCheckUpdateComponents checks the update status for the given components
 func rpcCheckUpdateComponents(params updateParams, includePreRelease bool) (*ota.UpdateStatus, error) {
+	if updatesDisabled() {
+		return nil, errUpdatesDisabled
+	}
 	updateParams := ota.UpdateParams{
 		DeviceID:          GetDeviceID(),
 		SKU:               GetDeviceSKU(),
@@ -191,6 +215,9 @@ func rpcCheckUpdateComponents(params updateParams, includePreRelease bool) (*ota
 }
 
 func rpcTryUpdateComponents(params updateParams, includePreRelease bool, resetConfig bool) error {
+	if updatesDisabled() {
+		return errUpdatesDisabled
+	}
 	updateParams := ota.UpdateParams{
 		DeviceID:          GetDeviceID(),
 		SKU:               GetDeviceSKU(),
