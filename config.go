@@ -198,18 +198,21 @@ var (
 		RelativeMouse: true,
 		Keyboard:      true,
 		MassStorage:   true,
-		Audio:         true,
-		Camera:        true,
-		Microphone:    true,
+		// The AweSun Q1's kernel has no usb_f_uvc / usb_f_uac1 gadget functions, and
+		// creating them fails the whole gadget setup, so they are off by default.
+		Audio:      false,
+		Camera:     false,
+		Microphone: false,
 	}
 )
 
 func getDefaultConfig() Config {
 	return Config{
-		CloudURL:             DefaultAPIURL,
-		UpdateAPIURL:         DefaultAPIURL,
-		CloudAppURL:          "https://app.jetkvm.com",
-		AutoUpdateEnabled:    true, // Set a default value
+		CloudURL:     DefaultAPIURL,
+		UpdateAPIURL: DefaultAPIURL,
+		CloudAppURL:  "https://app.jetkvm.com",
+		// Self-updating would replace this build with an official JetKVM one.
+		AutoUpdateEnabled:    false,
 		ActiveExtension:      "",
 		KeyboardMacros:       []KeyboardMacro{},
 		DisplayRotation:      "270",
