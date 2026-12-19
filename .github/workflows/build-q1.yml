@@ -60,7 +60,9 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" "$BUILDKIT_PATH"
           chmod -R u+rwX "$BUILDKIT_PATH"
           ls "$BUILDKIT_PATH"
-          ls "$BUILDKIT_PATH"/media/out/include | head
+          echo "--- Rockchip headers/libs in the kit:"
+          find "$BUILDKIT_PATH" \( -name 'rk_mpi_venc.h' -o -name 'rk_comm_venc.h' -o -name 'librockit.so*' -o -name 'librockchip_mpp.so*' -o -name 'librga.so*' -o -name 'media' -o -name 'out' \) -maxdepth 8 | head -40
+          cat "$BUILDKIT_PATH"/readme.txt | head -40
           ls "$BUILDKIT_PATH"/bin 2>/dev/null | head || true
 
       - name: Build frontend
