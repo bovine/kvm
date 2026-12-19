@@ -20,31 +20,28 @@ static pthread_mutex_t client_fd_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 void jetkvm_c_log_handler(int level, const char *filename, const char *funcname, int line, const char *message) {
     // printf("[%s] %s:%d %s: %s\n", filename ? filename : "unknown", funcname ? funcname : "unknown", line, message ? message : "");
-    fprintf(stderr, "[%s] %s:%d %s: %s\n", filename ? filename : "unknown", funcname ? funcname : "unknown", line, message ? message : "");
+    fprintf(stderr, "[%s] %s:%d %s\n", filename ? filename : "unknown", funcname ? funcname : "unknown", line, message ? message : "");
 }
 
 // Video handler that pipes frames to the Unix socket
 // This will be called by the video subsystem via video_send_frame -> jetkvm_set_video_handler's handler
 void jetkvm_video_handler(const uint8_t *frame, ssize_t len, uint64_t pts_us) {
-    // pthread_mutex_lock(&client_fd_mutex);
-    // if (client_fd >= 0 && frame != NULL && len > 0) {
-    //     ssize_t bytes_written = 0;
-    //     while (bytes_written < len) {
-    //         ssize_t n = write(client_fd, frame + bytes_written, len - bytes_written);
-    //         if (n < 0) {
-    //             if (errno == EPIPE || errno == ECONNRESET) {
-    //                 // Client disconnected
-    //                 close(client_fd);
-    //                 client_fd = -1;
-    //                 break;
-    //             }
-    //             perror("write");
-    //             break;
-    //         }
-    //         bytes_written += n;
-    //     }
-    // }
-    // pthread_mutex_unlock(&client_fd_mutex);
+    // Test aid: if JKNATIVE_DUMP=/path is set, append every encoded frame to that file
+    // (raw H.264/H.265 elementary stream, playable with ffplay/ffmpeg).
+    static FILE *dump = NULL;
+    static int dump_checked = 0;
+    (void)pts_us;
+    if (!dump_checked) {
+        const char *path = getenv("JKNATIVE_DUMP");
+        if (path != NULL) {
+            dump = fopen(path, "wb");
+        }
+        dump_checked = 1;
+    }
+    if (dump != NULL && frame != NULL && len > 0) {
+        fwrite(frame, 1, (size_t)len, dump);
+        fflush(dump);
+    }
 }
 
 void jetkvm_video_state_handler(jetkvm_video_state_t *state) {
