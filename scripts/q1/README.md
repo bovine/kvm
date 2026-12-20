@@ -19,7 +19,7 @@ Nothing here touches flash partitions, U-Boot or the factory/identity data.
 
 ## Getting root access on a stock unit
 
-A stock Q1 exposes two SSH listeners. Only one of them is a normal login; the other
+A stock Q1 exposes two SSH listeners, on port 22 and port 44022. Only one of them is a normal login; the other
 is a restricted admin account reachable from a vendor-published account/password pair,
 which you should treat as compromised the moment you learn it (anyone else who has it
 has the same access to your unit).
@@ -52,9 +52,9 @@ has the same access to your unit).
    exposure on this device (reachable from the whole LAN, and from WiFi if you haven't
    disabled it yet) — there is no reason to keep using them once your own key works.
 5. From here, follow the rest of this README: download a `q1-jetkvm-*` build artifact
-   to your PC, copy `jetkvm_app` and `scripts/q1/` to the device (`scp`, now that you
-   have a normal key-based root login), then run `q1-install.sh install` followed by
-   `q1-install.sh lockdown`. Lockdown will refuse to disable password SSH login unless
+   to your PC, copy `jetkvm_app` and `q1-install.sh` to the `/tmp/` directory of the device (`scp`, now that you
+   have a normal key-based root login), then run `./q1-install.sh install` followed by
+   `./q1-install.sh lockdown`. Lockdown will refuse to disable password SSH login unless
    it finds a key in `authorized_keys`, so do not skip step 2.
 6. Only after `lockdown` has run and you've verified a *new* SSH login with your key
    succeeds, consider changing the real root password too (`passwd`) so the vendor's
