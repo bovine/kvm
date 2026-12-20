@@ -111,7 +111,10 @@ type Config struct {
 	AutoUpdateEnabled    bool           `json:"auto_update_enabled"`
 	// UpdatesDisabled turns off every software-update path (automatic checks,
 	// the manual update button, OS Services updates) and hides the controls.
-	UpdatesDisabled      bool                 `json:"updates_disabled"`
+	UpdatesDisabled bool `json:"updates_disabled"`
+	// UsbAVDisabled refuses the USB audio, camera and microphone gadget
+	// functions, which the Q1 kernel does not provide (enabling them hangs the unit).
+	UsbAVDisabled        bool                 `json:"usb_av_disabled"`
 	IncludePreRelease    bool                 `json:"include_pre_release"`
 	HashedPassword       string               `json:"hashed_password"`
 	LocalAuthToken       string               `json:"local_auth_token"`
@@ -217,6 +220,7 @@ func getDefaultConfig() Config {
 		// Self-updating would replace this build with an official JetKVM one.
 		AutoUpdateEnabled:    false,
 		UpdatesDisabled:      true,
+		UsbAVDisabled:        true,
 		ActiveExtension:      "",
 		KeyboardMacros:       []KeyboardMacro{},
 		DisplayRotation:      "270",

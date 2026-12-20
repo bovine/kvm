@@ -410,6 +410,9 @@ func rpcGetAudioConfig() (*AudioConfig, error) {
 
 func rpcSetAudioConfig(params AudioConfig) error {
 	enabled := params.Enabled
+	if enabled && usbAVDisabled() {
+		return errUsbAVDisabled
+	}
 	if enabled && (config.UsbDevices == nil || !config.UsbDevices.Audio) {
 		enabled = false
 	}
@@ -460,6 +463,9 @@ func rpcGetDeviceCapabilities() ([]string, error) {
 	}
 	if osServices != nil {
 		capabilities = append(capabilities, "os_services")
+	}
+	if usbAVDisabled() {
+		capabilities = append(capabilities, "usb_av_disabled")
 	}
 	if updatesDisabled() {
 		// The UI hides every update control when it sees this.
@@ -1092,6 +1098,9 @@ func rpcCheckUsbDevices(set usbDeviceSet, keep []string) usbDeviceCheck {
 }
 
 func applyUsbDevices(devices usbgadget.Devices) error {
+	if (devices.Audio || devices.Camera || devices.Microphone) && usbAVDisabled() {
+		return errUsbAVDisabled
+	}
 	if devices.Camera {
 		camera.clearFault()
 	}
