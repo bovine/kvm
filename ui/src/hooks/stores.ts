@@ -817,6 +817,7 @@ export type Capability =
   | "local_loopback" // web UI can be limited to the loopback interface
   | "log_level" // default log level can be changed
   | "tailscale" // Tailscale client
+  | "network_locked" // network settings are managed by the device OS; hide the Network page
   | "usb_av_disabled" // USB audio/camera/microphone gadget functions are unavailable; hide the controls
   | "updates_disabled" // software updates are turned off in the device config; hide every update control
   | "os_services" // USB link to the OS Services sender on the remote host (clipboard, file drop, shell)

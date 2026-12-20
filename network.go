@@ -2,6 +2,7 @@ package kvm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -274,7 +275,18 @@ func rpcGetNetworkSettings() *RpcNetworkSettings {
 	return toRpcNetworkSettings(config.NetworkConfig)
 }
 
+var errNetworkLocked = errors.New("network settings are managed by the Q1 system and locked (network_locked)")
+
+func networkLocked() bool {
+	configLock.Lock()
+	defer configLock.Unlock()
+	return config != nil && config.NetworkLocked
+}
+
 func rpcSetNetworkSettings(settings RpcNetworkSettings) (*RpcNetworkSettings, error) {
+	if networkLocked() {
+		return nil, errNetworkLocked
+	}
 	netConfig := settings.ToNetworkConfig()
 
 	l := networkLogger.With().
@@ -344,10 +356,16 @@ func applyHostname() {
 }
 
 func rpcRenewDHCPLease() error {
+	if networkLocked() {
+		return errNetworkLocked
+	}
 	return networkManager.RenewDHCPLease(NetIfName)
 }
 
 func rpcToggleDHCPClient() error {
+	if networkLocked() {
+		return errNetworkLocked
+	}
 	switch config.NetworkConfig.DHCPClient.String {
 	case "jetdhcpc":
 		config.NetworkConfig.DHCPClient.String = "udhcpc"

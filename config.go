@@ -114,7 +114,10 @@ type Config struct {
 	UpdatesDisabled bool `json:"updates_disabled"`
 	// UsbAVDisabled refuses the USB audio, camera and microphone gadget
 	// functions, which the Q1 kernel does not provide (enabling them hangs the unit).
-	UsbAVDisabled        bool                 `json:"usb_av_disabled"`
+	UsbAVDisabled bool `json:"usb_av_disabled"`
+	// NetworkLocked hides the Network settings and refuses changes to them: the Q1's own
+	// network stack (netifd) owns the NIC, and a bad change here could make the unit unreachable.
+	NetworkLocked        bool                 `json:"network_locked"`
 	IncludePreRelease    bool                 `json:"include_pre_release"`
 	HashedPassword       string               `json:"hashed_password"`
 	LocalAuthToken       string               `json:"local_auth_token"`
@@ -221,6 +224,7 @@ func getDefaultConfig() Config {
 		AutoUpdateEnabled:    false,
 		UpdatesDisabled:      true,
 		UsbAVDisabled:        true,
+		NetworkLocked:        true,
 		ActiveExtension:      "",
 		KeyboardMacros:       []KeyboardMacro{},
 		DisplayRotation:      "270",
