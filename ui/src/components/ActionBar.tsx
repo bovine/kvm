@@ -290,6 +290,7 @@ export default function Actionbar({
   const kvmTerminal = useCapability("shell") && developerMode;
   const extensions = useCapability("extensions");
   const osServices = useCapability("os_services");
+  const usbAvDisabled = useCapability("usb_av_disabled");
   const guestTerminal = useVideoStore(state => state.guestTerminal) && osServices;
   const hostMediaSharing = useHostMediaStore(s => !!s.camera || !!s.microphone);
   const speakerSound = useHostMediaStore(s => s.speakerSound);
@@ -369,7 +370,7 @@ export default function Actionbar({
       panel: <MountPopover />,
       signal: remoteVirtualMediaState ? "on" : undefined,
     },
-    {
+    !usbAvDisabled && {
       id: "host-media",
       label: m.action_bar_host_media(),
       icon: speakerSound === false ? VolumeCrossIcon : VolumeLoudIcon,

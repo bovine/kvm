@@ -46,6 +46,14 @@ func serialConsoleEnabled() bool {
 	return config != nil && config.UsbDevices != nil && config.UsbDevices.SerialConsole
 }
 
+var errUsbAVDisabled = errors.New("USB audio and camera are not available on this hardware (usb_av_disabled)")
+
+func usbAVDisabled() bool {
+	configLock.Lock()
+	defer configLock.Unlock()
+	return config != nil && config.UsbAVDisabled
+}
+
 func effectiveAudioEnabled() bool {
 	return config != nil &&
 		config.UsbDevices != nil &&
