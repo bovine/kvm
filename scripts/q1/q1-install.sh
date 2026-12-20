@@ -24,7 +24,10 @@ STATE="$APP_DIR/vendor-services.state"
 # Anything not present on the unit is skipped. Deliberately NOT in this list:
 # fac_start, insmod_rk_ko (kernel modules), bootcount, orayreset_daemon (reset button),
 # dropbear on port 22, network, system/log services.
-VENDOR_SERVICES="sunlogin video-server oraymcu-daemon uhttpd sanbox lan_ctrl oraystate-report bluetoothd oray_ble"
+# led_control is here because it drives the front LED based on sunlogin/cloud status
+# (breathing red = "not logged in to the cloud"), which fights with our own LED use
+# in run.sh; its orayled_helper process detaches, so it's also killed directly below.
+VENDOR_SERVICES="sunlogin video-server oraymcu-daemon uhttpd sanbox lan_ctrl oraystate-report bluetoothd oray_ble led_control"
 
 say() { printf '%s\n' "$*"; }
 die() { say "ERROR: $*" >&2; exit 1; }
@@ -53,11 +56,23 @@ CFG=/sys/kernel/config/usb_gadget
 
 log() { echo "jetkvm-run: $*"; }
 
+# Front LED: reuses the vendor's own orayled_helper (it talks to the GPIO-driven RGB LED
+# directly; there is no /sys/class/leds entry for it). Never let this block startup: it
+# always backgrounds the call, and silently does nothing if the binary isn't there.
+led() {
+    command -v orayled_helper >/dev/null 2>&1 || return 0
+    orayled_helper "$@" >/dev/null 2>&1 &
+}
+
 # Anything of the vendor stack that is still running would hold the camera, the HID
 # gadget or port 80. (After `q1-install.sh lockdown` these are disabled and this is a no-op.)
-for s in video-server oraymcu-daemon uhttpd; do
+for s in video-server oraymcu-daemon uhttpd led_control; do
     [ -x /etc/init.d/$s ] && /etc/init.d/$s stop >/dev/null 2>&1
 done
+# led_control's own orayled_helper invocation detaches, so stopping the script above
+# does not kill it; take over the LED for ourselves.
+pkill orayled_helper 2>/dev/null
+led -b blue -s fast   # "starting"
 
 # Wait for the kernel modules and the RK628 / USB controller to show up.
 i=0
@@ -102,6 +117,28 @@ fi
 [ -L "$APP_DIR/userdata/jetkvm/last.log" ]  || { rm -f "$APP_DIR/userdata/jetkvm/last.log";  ln -s /tmp/jetkvm/last.log "$APP_DIR/userdata/jetkvm/last.log"; }
 
 cd "$APP_DIR" || exit 1
+
+# Watch for jetkvm_app actually serving the UI (not just started) and switch the LED
+# to solid green, matching the stock firmware's "ready" signal. This subshell detaches
+# and keeps running after the exec below replaces this script with jetkvm_app.
+(
+    i=0
+    while [ $i -lt 60 ]; do
+        if command -v netstat >/dev/null 2>&1; then
+            netstat -tln 2>/dev/null | grep -q ':80 ' && break
+        elif [ -r /proc/net/tcp ]; then
+            # local_address is hex "ADDR:PORT"; st=0A is TCP_LISTEN. 0050 hex = port 80.
+            awk '$2 ~ /:0050$/ && $4 == "0A" {f=1} END{exit !f}' /proc/net/tcp && break
+        fi
+        i=$((i + 1)); sleep 1
+    done
+    if [ $i -lt 60 ]; then
+        led -a green
+    else
+        log "LED watcher: jetkvm_app never showed up listening on :80 after 60 s"
+    fi
+) &
+
 log "starting jetkvm_app"
 exec "$APP_DIR/jetkvm_app"
 EOF_RUN
@@ -130,6 +167,11 @@ start_service() {
     procd_set_param stdout 1
     procd_set_param stderr 1
     procd_close_instance
+}
+
+stop_service() {
+    # Best-effort only: signal "not running" on the front LED before the instance dies.
+    command -v orayled_helper >/dev/null 2>&1 && orayled_helper -a red >/dev/null 2>&1 &
 }
 EOF_INIT
     chmod 755 "$INIT"
@@ -267,6 +309,9 @@ cmd_lockdown() {
     fi
     touch "$STATE"   # keep earlier records so a second lockdown run cannot lose them
     say "Stopping and disabling vendor services (each step can take a few seconds)..."
+    # orayled_helper detaches from led_control.sh, so stopping that service alone
+    # leaves the currently-running breathing/blink process alive; kill it directly.
+    pkill orayled_helper 2>/dev/null || true
     for s in $VENDOR_SERVICES; do
         [ -x "$ROOT/etc/init.d/$s" ] || continue
         if "$ROOT/etc/init.d/$s" enabled >/dev/null 2>&1; then
