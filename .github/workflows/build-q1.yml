@@ -87,8 +87,7 @@ jobs:
           file dist/jetkvm_app
           find internal/native/cgo -name 'jknative-bin' -exec cp {} dist/ \; || true
           # install/lockdown scripts and their README, so the artifact is self-contained on the device
-          mkdir -p dist/scripts/q1
-          cp scripts/q1/q1-install.sh scripts/q1/q1-prepare.sh scripts/q1/README.md dist/scripts/q1/
+          cp scripts/q1/q1-install.sh scripts/q1/q1-prepare.sh scripts/q1/README.md dist/
           cd dist && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
