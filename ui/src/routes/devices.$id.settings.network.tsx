@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FieldErrors, FieldValues, FormProvider, useController, useForm } from "react-hook-form";
+import { Navigate } from "react-router";
 import validator from "validator";
 
 import { SettingsPageHeader } from "@/components/SettingsPageheader";
@@ -119,6 +120,12 @@ function FormSelect({
 }
 
 export default function SettingsNetworkRoute() {
+  const networkLocked = useCapability("network_locked");
+  if (networkLocked) return <Navigate to="../general" replace />;
+  return <SettingsNetworkPage />;
+}
+
+function SettingsNetworkPage() {
   const { send } = useJsonRpc();
   const { status: tailscaleStatus } = useTailscaleStatus();
 

@@ -464,6 +464,9 @@ func rpcGetDeviceCapabilities() ([]string, error) {
 	if osServices != nil {
 		capabilities = append(capabilities, "os_services")
 	}
+	if networkLocked() {
+		capabilities = append(capabilities, "network_locked")
+	}
 	if usbAVDisabled() {
 		capabilities = append(capabilities, "usb_av_disabled")
 	}

@@ -65,6 +65,7 @@ export default function SettingsRoute() {
   const { isFailsafeMode, reason: failsafeReason } = useFailsafeModeStore();
   const isNativeDisabled = isFailsafeMode && failsafeReason === "native";
   const osServices = useCapability("os_services");
+  const networkLocked = useCapability("network_locked");
   const appVersion = useDeviceStore(state => state.appVersion);
   const updateAvailable = useUpdateStore(state => state.updateAvailable);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -156,7 +157,16 @@ export default function SettingsRoute() {
       { to: "mqtt", label: m.settings_mqtt(), icon: MqttIcon, openIcon: MqttOpenIcon },
     ],
     [
-      { to: "network", label: m.settings_network(), icon: NetworkIcon, openIcon: NetworkOpenIcon },
+      ...(networkLocked
+        ? []
+        : [
+            {
+              to: "network",
+              label: m.settings_network(),
+              icon: NetworkIcon,
+              openIcon: NetworkOpenIcon,
+            },
+          ]),
       {
         to: "hardware",
         label: m.settings_screen_and_power(),
