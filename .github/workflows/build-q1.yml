@@ -86,10 +86,8 @@ jobs:
           cp bin/jetkvm_app dist/
           file dist/jetkvm_app
           find internal/native/cgo -name 'jknative-bin' -exec cp {} dist/ \; || true
-          # kit's own Rockchip userspace libs, for A/B testing against the device's libs
-          SR="$BUILDKIT_PATH/arm-rockchip830-linux-uclibcgnueabihf/sysroot/usr/lib"
-          mkdir -p dist/kitlibs
-          cp -a "$SR"/librockit.so* "$SR"/librockchip_mpp.so* "$SR"/librga.so* dist/kitlibs/ || true
+          # install/lockdown scripts and their README, so the artifact is self-contained on the device
+          cp scripts/q1/q1-install.sh scripts/q1/q1-prepare.sh scripts/q1/README.md dist/
           cd dist && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
