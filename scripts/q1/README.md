@@ -62,6 +62,25 @@ has the same access to your unit).
    anyone on 44022 — see `claude/q1-port-plan.md` in the project docs, security item 16)
    stops being valid at all.
 
+## Front LED
+
+Stock OrayOS uses the front RGB LED to show cloud-connection status (driven by
+`/etc/oray/led_control.sh` via `orayled_helper`, a small GPIO-bit-banging tool — the LED
+isn't one of the kernel's own `/sys/class/leds` entries). Once `jetkvm_app` runs instead,
+both `q1-install.sh` and `q1-prepare.sh` stop that script and take the LED over (and
+`lockdown` disables it permanently):
+
+- **breathing blue** — `run.sh` has started and is waiting on the hardware (camera,
+  USB gadget) to come up.
+- **solid green** — `jetkvm_app` is actually listening on port 80 (not just started).
+- **solid red** — the service was deliberately stopped (`/etc/init.d/jetkvm stop`).
+  A crash isn't distinguished from "not started yet": the LED just stays on whatever
+  it last showed until procd respawns the app and the cycle above repeats.
+
+`orayled_helper`'s own usage (`-b` breathe, `-k` blink, `-a` always on, each taking
+`red`/`green`/`blue`) still works if you want a different scheme — it's called from
+`led()` in `run.sh` and from `stop_service()` in `/etc/init.d/jetkvm`.
+
 ## Troubleshooting
 
 - **Recurring `configfs-gadget gadget: sending command-failure status` in `dmesg`:**

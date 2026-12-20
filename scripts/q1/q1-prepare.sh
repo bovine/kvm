@@ -39,6 +39,8 @@ done
 stop_svc video-server       # holds /dev/video0 and Rockit
 stop_svc oraymcu-daemon     # creates the vendor gadget and holds /dev/hidg0-3
 stop_svc uhttpd             # vendor CGI web server on port 80 (and 30080)
+stop_svc led_control        # drives the front LED off sunlogin/cloud status; we want it for ourselves
+pkill orayled_helper 2>/dev/null   # its own invocation detaches, so stopping the script above doesn't kill it
 if [ "$STOP_CLOUD" = "1" ]; then
     stop_svc sunlogin       # vendor cloud client
     stop_svc oraystate-report 2>/dev/null
